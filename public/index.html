@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>留言板 · mixiu</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>留言板</h1>
+    <p class="sub">说点什么吧 ~</p>
+  </header>
+
+  <form id="form" autocomplete="off">
+    <input id="name" maxlength="32" placeholder="你的名字" required>
+    <textarea id="message" maxlength="500" placeholder="留言内容（最多 500 字）" required></textarea>
+    <button type="submit">留言</button>
+    <span id="err" class="err"></span>
+  </form>
+
+  <ul id="list"></ul>
+  <p id="empty" class="empty">还没有留言，来抢沙发 ~</p>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
