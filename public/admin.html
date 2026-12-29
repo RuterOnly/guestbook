@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>留言板管理 · mixiu</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .admin-wrap { max-width: 640px; margin: 0 auto; padding: 56px 24px; }
+  .login-box { max-width: 320px; margin: 10vh auto 0; }
+  .login-box input {
+    width: 100%; padding: 12px 14px; margin-bottom: 12px;
+    background: var(--input-bg); border: 1px solid var(--line);
+    border-radius: 10px; color: var(--text); font-size: 14px; outline: none;
+  }
+  .login-box input:focus { border-color: var(--accent); }
+  .admin-list { list-style: none; }
+  .admin-list li {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 16px 0; border-bottom: 1px solid var(--line);
+  }
+  .admin-list .body { flex: 1; min-width: 0; }
+  .admin-list .who { font-size: 13px; margin-bottom: 4px; }
+  .admin-list .who b { color: var(--accent); font-weight: 600; }
+  .admin-list .who time { color: var(--muted); font-size: 12px; margin-left: 8px; }
+  .admin-list .msg { font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .admin-list .del {
+    flex-shrink: 0; background: none; border: 1px solid var(--line);
+    color: #f7768e; border-radius: 8px; padding: 6px 12px;
+    font-size: 12px; cursor: pointer; transition: all 0.15s;
+  }
+  .admin-list .del:hover { border-color: #f7768e; }
+  .ver { color: var(--muted); font-size: 11px; margin-top: 32px; text-align: center; }
+  .back { display: block; color: #9aa0b0; text-decoration: none; font-size: 13px; margin-bottom: 24px; }
+  .back:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="admin-wrap">
+  <div id="loginBox" class="login-box">
+    <a class="back" href="/">← 返回留言板</a>
+    <form id="loginForm">
+      <input type="password" id="pwd" placeholder="管理密码" autocomplete="current-password" required>
+      <button type="submit">登录</button>
+      <span id="err" class="err"></span>
+    </form>
+  </div>
+
+  <div id="panel" style="display:none">
+    <a class="back" href="/">← 返回留言板</a>
+    <h1 style="font-size:24px">留言板管理</h1>
+    <p class="sub" style="margin-bottom:32px">v4a1b2c3 · 共 <span id="count">0</span> 条</p>
+    <ul id="adminList" class="admin-list"></ul>
+    <p id="emptyAdmin" class="empty">没有留言</p>
+    <div class="ver">© 2026 梦苍 · <a href="/" style="color:var(--accent)">返回首页</a></div>
+  </div>
+</div>
+<script>
+(function () {
+  var token = sessionStorage.getItem("gb_admin_token") || "";
+  var errEl = document.getElementById("err");
+  var loginBox = document.getElementById("loginBox");
+  var panel = document.getElementById("panel");
+
+  function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  document.getElementById("loginForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    errEl.textContent = "";
+    fetch("/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: document.getElementById("pwd").value }),
+    }).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, body: j }; });
+    }).then(function (res) {
+      if (res.ok && res.body.token) {
+        token = res.body.token;
+        sessionStorage.setItem("gb_admin_token", token);
+        showPanel();
+      } else {
+        errEl.textContent = (res.body && res.body.error) || "登录失败";
+      }
+    }).catch(function () { errEl.textContent = "网络错误"; });
+  });
+
+  function showPanel() {
+    loginBox.style.display = "none";
+    panel.style.display = "block";
+    load();
+  }
+
+  function load() {
+    fetch("/admin/messages", { headers: { "Authorization": "Bearer " + token } })
+      .then(function (r) {
+        if (r.status === 401) { location.reload(); return; }
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data || !data.messages) return;
+        document.getElementById("count").textContent = data.messages.length;
+        var ul = document.getElementById("adminList");
+        ul.innerHTML = "";
+        document.getElementById("emptyAdmin").style.display =
+          data.messages.length ? "none" : "block";
+        data.messages.forEach(function (m) {
+          var li = document.createElement("li");
+          li.innerHTML =
+            '<div class="body">' +
+            '<div class="who"><b>' + esc(m.name) + '</b><time>' + esc(m.created_at) + '</time></div>' +
+            '<div class="msg">' + esc(m.message) + '</div>' +
+            '</div>' +
+            '<button class="del" data-id="' + m.id + '">删除</button>';
+          ul.appendChild(li);
+        });
+        ul.querySelectorAll(".del").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (!confirm("删除这条留言？")) return;
+            fetch("/admin/messages/" + btn.dataset.id, {
+              method: "DELETE",
+              headers: { "Authorization": "Bearer " + token },
+            }).then(function (r) { return r.json(); })
+              .then(function (j) {
+                if (j.ok) load();
+                else alert(j.error || "删除失败");
+              });
+          });
+        });
+      })
+      .catch(function () { errEl.textContent = "加载失败"; });
+  }
+
+  if (token) showPanel();
+})();
+</script>
+</body>
+</html>

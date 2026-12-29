@@ -1,5 +1,6 @@
 interface Env {
   DB: D1Database;
+  ADMIN_PASSWORD?: string;
 }
 
 const MAX_NAME = 32;
@@ -40,12 +41,54 @@ export default {
       return Response.json({ message: results[0] }, { status: 201 });
     }
 
+    // Admin: login (password -> session token)
+    if (url.pathname === "/admin/login" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      const pwd = String(body?.password ?? "");
+      if (!env.ADMIN_PASSWORD || pwd !== env.ADMIN_PASSWORD) {
+        return Response.json({ error: "密码错误" }, { status: 401 });
+      }
+      const token = crypto.randomUUID();
+      await env.DB.prepare(
+        "INSERT INTO admin_sessions (token, created_at) VALUES (?, ?)"
+      ).bind(token, new Date().toISOString()).run();
+      return Response.json({ token });
+    }
+
+    // Admin: list all messages (auth required)
+    const authMatch = url.pathname === "/admin/messages" && request.method === "GET";
+    if (authMatch) {
+      const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/, "");
+      const row = token
+        ? await env.DB.prepare("SELECT token FROM admin_sessions WHERE token = ?").bind(token).first()
+        : null;
+      if (!row) return Response.json({ error: "未登录" }, { status: 401 });
+      const { results } = await env.DB.prepare(
+        "SELECT id, name, message, created_at FROM messages ORDER BY id DESC"
+      ).all();
+      return Response.json({ messages: results });
+    }
+
+    // Admin: delete one message (auth required)
+    const delMatch = url.pathname.startsWith("/admin/messages/") && request.method === "DELETE";
+    if (delMatch) {
+      const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/, "");
+      const row = token
+        ? await env.DB.prepare("SELECT token FROM admin_sessions WHERE token = ?").bind(token).first()
+        : null;
+      if (!row) return Response.json({ error: "未登录" }, { status: 401 });
+      const id = Number(url.pathname.split("/").pop());
+      if (!Number.isInteger(id)) return Response.json({ error: "bad id" }, { status: 400 });
+      await env.DB.prepare("DELETE FROM messages WHERE id = ?").bind(id).run();
+      return Response.json({ ok: true });
+    }
+
     // Static frontend
     if (url.pathname === "/" || url.pathname === "/index.html") {
       const indexReq = new Request(new URL("index.html", url).href);
       return fetch(indexReq);
     }
-    if (url.pathname === "/app.js" || url.pathname === "/style.css") {
+    if (url.pathname === "/app.js" || url.pathname === "/style.css" || url.pathname === "/admin.html") {
       const fileReq = new Request(new URL(url.pathname.slice(1), url).href);
       return fetch(fileReq);
     }
