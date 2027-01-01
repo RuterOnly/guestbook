@@ -52,7 +52,7 @@
     <p class="sub" style="margin-bottom:32px">v850b08a · 共 <span id="count">0</span> 条</p>
     <ul id="adminList" class="admin-list"></ul>
     <p id="emptyAdmin" class="empty">没有留言</p>
-    <div class="ver">© 2026 梦苍 · <a href="/" style="color:var(--accent)">返回首页</a></div>
+    <div class="ver">© <span class="yr">2026</span> 梦苍 · <a href="/" style="color:var(--accent)">返回首页</a></div>
   </div>
 </div>
 <script>
@@ -135,6 +135,15 @@
   }
 
   if (token) showPanel();
+})();
+</script>
+
+<script>
+// 页脚年份自动更新：取当前年份（避免年份写死跨年后过期）
+(function () {
+  var y = String(new Date().getFullYear());
+  var els = document.querySelectorAll('.yr');
+  for (var i = 0; i < els.length; i++) els[i].textContent = y;
 })();
 </script>
 </body>
