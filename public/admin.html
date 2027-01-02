@@ -19,6 +19,19 @@
     align-items: center; justify-content: center; z-index: 1050; padding: 16px; }
   .modal-backdrop-custom.show { display: flex; }
   .yr { font-variant-numeric: tabular-nums; }
+  /* 手机端：按钮换行、搜索栏整行，避免窄屏挤压 */
+  @media (max-width: 576px) {
+    .brand-line { flex-wrap: wrap; gap: 8px; }
+    .brand-line > div:nth-child(2) { flex: 1 1 auto; }
+    .brand-line .ms-auto { width: 100%; margin-left: 0 !important; }
+    .brand-line .ms-auto .btn { flex: 1; }
+    .card-header { flex-wrap: wrap; gap: 8px; }
+    .card-header > .ms-auto { width: 100%; margin-left: 0 !important; }
+    .card-header > .ms-auto #search { flex: 1 1 100%; }
+    .admin-shell { padding: 24px 12px 40px; }
+    .admin-table th:nth-child(1), .admin-table td:nth-child(1),
+    .admin-table th:nth-child(4), .admin-table td:nth-child(4) { display: none; }
+  }
 </style>
 </head>
 <body>
