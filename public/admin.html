@@ -4,63 +4,147 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>留言板管理 · mixiu</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/vendor/tabler.min.css">
+<link rel="stylesheet" href="/vendor/tabler-themes.min.css">
 <style>
-  .admin-wrap { max-width: 640px; margin: 0 auto; padding: 56px 24px; }
-  .login-box { max-width: 320px; margin: 10vh auto 0; }
-  .login-box input {
-    width: 100%; padding: 12px 14px; margin-bottom: 12px;
-    background: var(--input-bg); border: 1px solid var(--line);
-    border-radius: 10px; color: var(--text); font-size: 14px; outline: none;
-  }
-  .login-box input:focus { border-color: var(--accent); }
-  .admin-list { list-style: none; }
-  .admin-list li {
-    display: flex; align-items: flex-start; gap: 12px;
-    padding: 16px 0; border-bottom: 1px solid var(--line);
-  }
-  .admin-list .body { flex: 1; min-width: 0; }
-  .admin-list .who { font-size: 13px; margin-bottom: 4px; }
-  .admin-list .who b { color: var(--accent); font-weight: 600; }
-  .admin-list .who time { color: var(--muted); font-size: 12px; margin-left: 8px; }
-  .admin-list .msg { font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
-  .admin-list .del {
-    flex-shrink: 0; background: none; border: 1px solid var(--line);
-    color: #f7768e; border-radius: 8px; padding: 6px 12px;
-    font-size: 12px; cursor: pointer; transition: all 0.15s;
-  }
-  .admin-list .del:hover { border-color: #f7768e; }
-  .ver { color: var(--muted); font-size: 11px; margin-top: 32px; text-align: center; }
-  .back { display: block; color: #9aa0b0; text-decoration: none; font-size: 13px; margin-bottom: 24px; }
-  .back:hover { color: var(--accent); }
+  body { background: var(--tblr-bg-surface-secondary, #f6f8fb); }
+  .admin-shell { max-width: 980px; margin: 0 auto; padding: 40px 16px 56px; }
+  .brand-line { display: flex; align-items: center; gap: 10px; }
+  .brand-dot { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #206bc4, #5b8def); color: #fff; font-weight: 700; font-size: 15px; }
+  .admin-table td { vertical-align: top; }
+  .msg-cell { white-space: pre-wrap; word-break: break-word; max-width: 520px; line-height: 1.55; }
+  .meta-line { color: var(--tblr-secondary, #667382); font-size: 12px; }
+  .modal-backdrop-custom { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); display: none;
+    align-items: center; justify-content: center; z-index: 1050; padding: 16px; }
+  .modal-backdrop-custom.show { display: flex; }
+  .yr { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
-<div class="admin-wrap">
-  <div id="loginBox" class="login-box">
-    <a class="back" href="/">← 返回留言板</a>
-    <form id="loginForm">
-      <input type="password" id="pwd" placeholder="管理密码" autocomplete="current-password" required>
-      <button type="submit">登录</button>
-      <span id="err" class="err"></span>
-    </form>
+<div class="admin-shell">
+
+  <!-- 头部 -->
+  <div class="brand-line mb-4">
+    <div class="brand-dot">留</div>
+    <div>
+      <div class="h3 m-0">留言板管理</div>
+      <div class="meta-line">mixiu · guestbook 后台</div>
+    </div>
+    <div class="ms-auto d-flex gap-2">
+      <a class="btn btn-outline-secondary btn-sm" href="/">← 返回留言板</a>
+      <a class="btn btn-outline-secondary btn-sm" href="/admin.html" onclick="location.reload();return false;">刷新</a>
+    </div>
   </div>
 
+  <!-- 登录卡片 -->
+  <div id="loginBox" class="card mx-auto" style="max-width:420px">
+    <div class="card-body">
+      <div class="card-title">管理员登录</div>
+      <div class="text-secondary mb-3">输入管理密码后查看并管理留言</div>
+      <form id="loginForm">
+        <div class="mb-3">
+          <label class="form-label" for="pwd">管理密码</label>
+          <input class="form-control" type="password" id="pwd" placeholder="管理密码" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary w-100" type="submit">登录</button>
+        <div class="invalid-feedback d-block mt-2" id="err"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 管理面板 -->
   <div id="panel" style="display:none">
-    <a class="back" href="/">← 返回留言板</a>
-    <h1 style="font-size:24px">留言板管理</h1>
-    <p class="sub" style="margin-bottom:32px">v850b08a · 共 <span id="count">0</span> 条</p>
-    <ul id="adminList" class="admin-list"></ul>
-    <p id="emptyAdmin" class="empty">没有留言</p>
-    <div class="ver">© <span class="yr">2026</span> 梦苍 · <a href="/" style="color:var(--accent)">返回首页</a></div>
+    <div class="row row-cards mb-3">
+      <div class="col-6 col-md-3">
+        <div class="card">
+          <div class="card-body">
+            <div class="subheader">留言总数</div>
+            <div class="h2 m-0" id="count">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card">
+          <div class="card-body">
+            <div class="subheader">当前页</div>
+            <div class="h2 m-0" id="page-info">1 / 1</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">留言列表</h3>
+        <div class="ms-auto d-flex gap-2">
+          <input class="form-control form-control-sm" id="search" placeholder="搜索姓名 / 内容" oninput="applyFilter()">
+          <button class="btn btn-outline-secondary btn-sm" onclick="load()">重新加载</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table admin-table">
+          <thead>
+            <tr>
+              <th style="width:70px">#</th>
+              <th style="width:150px">姓名</th>
+              <th>留言</th>
+              <th style="width:180px">时间</th>
+              <th style="width:90px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="adminList"></tbody>
+        </table>
+      </div>
+      <div class="card-body" id="emptyAdmin" style="display:none">
+        <div class="empty">
+          <div class="empty-icon text-secondary">📭</div>
+          <p class="empty-title">没有留言</p>
+          <p class="empty-subtitle text-secondary">还没有人留言，或当前搜索没有结果</p>
+        </div>
+      </div>
+      <div class="card-footer d-flex align-items-center" id="pagerBar" style="display:none">
+        <div class="text-secondary" id="pagerInfo">第 1 页</div>
+        <div class="ms-auto btn-list">
+          <button class="btn btn-sm btn-outline-secondary" id="prevBtn" onclick="gopage(-1)">上一页</button>
+          <button class="btn btn-sm btn-outline-secondary" id="nextBtn" onclick="gopage(1)">下一页</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-secondary small mt-4 d-flex align-items-center gap-2">
+      <span>v850b08a</span>
+      <span>·</span>
+      <span>© <span class="yr">2026</span> 梦苍</span>
+      <span class="ms-auto"><a href="/" class="link-secondary">返回首页</a></span>
+    </div>
   </div>
 </div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal-backdrop-custom" id="confirmModal">
+  <div class="card" style="max-width:420px;width:100%">
+    <div class="card-body">
+      <div class="card-title">删除这条留言？</div>
+      <div class="text-secondary" id="confirmText"></div>
+    </div>
+    <div class="card-footer d-flex justify-content-end gap-2">
+      <button class="btn btn-outline-secondary btn-sm" onclick="closeConfirm()">取消</button>
+      <button class="btn btn-danger btn-sm" id="confirmDeleteBtn">删除</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   var token = sessionStorage.getItem("gb_admin_token") || "";
   var errEl = document.getElementById("err");
   var loginBox = document.getElementById("loginBox");
   var panel = document.getElementById("panel");
+  var ALL = [];
+  var PAGE_SIZE = 10;
+  var page = 1;
+  var pendingDeleteId = null;
 
   function esc(s) {
     return String(s || "").replace(/[&<>"']/g, function (c) {
@@ -97,42 +181,89 @@
   function load() {
     fetch("/admin/messages", { headers: { "Authorization": "Bearer " + token } })
       .then(function (r) {
-        if (r.status === 401) { location.reload(); return; }
+        if (r.status === 401) { sessionStorage.removeItem("gb_admin_token"); location.reload(); return; }
         return r.json();
       })
       .then(function (data) {
         if (!data || !data.messages) return;
-        document.getElementById("count").textContent = data.messages.length;
-        var ul = document.getElementById("adminList");
-        ul.innerHTML = "";
-        document.getElementById("emptyAdmin").style.display =
-          data.messages.length ? "none" : "block";
-        data.messages.forEach(function (m) {
-          var li = document.createElement("li");
-          li.innerHTML =
-            '<div class="body">' +
-            '<div class="who"><b>' + esc(m.name) + '</b><time>' + esc(m.created_at) + '</time></div>' +
-            '<div class="msg">' + esc(m.message) + '</div>' +
-            '</div>' +
-            '<button class="del" data-id="' + m.id + '">删除</button>';
-          ul.appendChild(li);
-        });
-        ul.querySelectorAll(".del").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            if (!confirm("删除这条留言？")) return;
-            fetch("/admin/messages/" + btn.dataset.id, {
-              method: "DELETE",
-              headers: { "Authorization": "Bearer " + token },
-            }).then(function (r) { return r.json(); })
-              .then(function (j) {
-                if (j.ok) load();
-                else alert(j.error || "删除失败");
-              });
-          });
-        });
+        ALL = data.messages;
+        page = 1;
+        applyFilter();
       })
       .catch(function () { errEl.textContent = "加载失败"; });
   }
+
+  function applyFilter() {
+    var q = (document.getElementById("search").value || "").trim().toLowerCase();
+    var rows = ALL.filter(function (m) {
+      if (!q) return true;
+      return (String(m.name || "").toLowerCase().indexOf(q) >= 0) ||
+             (String(m.message || "").toLowerCase().indexOf(q) >= 0) ||
+             (String(m.id) === q);
+    });
+    document.getElementById("count").textContent = ALL.length;
+    var totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    if (page > totalPages) page = totalPages;
+    var slice = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    var tb = document.getElementById("adminList");
+    tb.innerHTML = "";
+    document.getElementById("emptyAdmin").style.display = rows.length ? "none" : "block";
+    document.getElementById("pagerBar").style.display = rows.length ? "flex" : "none";
+    document.getElementById("page-info").textContent = page + " / " + totalPages;
+    document.getElementById("pagerInfo").textContent = "第 " + page + " 页 · 共 " + rows.length + " 条" + (q ? "（筛选）" : "");
+    document.getElementById("prevBtn").disabled = page <= 1;
+    document.getElementById("nextBtn").disabled = page >= totalPages;
+
+    slice.forEach(function (m) {
+      var tr = document.createElement("tr");
+      tr.className = "msg-row";
+      tr.dataset.id = m.id;
+      tr.innerHTML =
+        '<td class="text-secondary">' + esc(m.id) + '</td>' +
+        '<td><div class="fw-medium">' + esc(m.name) + '</div></td>' +
+        '<td class="msg-cell">' + esc(m.message) + '</td>' +
+        '<td class="meta-line">' + esc(m.created_at) + '</td>' +
+        '<td>' +
+          '<button class="btn btn-sm btn-outline-danger del" data-id="' + m.id + '">删除</button>' +
+        '</td>';
+      tb.appendChild(tr);
+    });
+
+    tb.querySelectorAll(".del").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        pendingDeleteId = btn.dataset.id;
+        document.getElementById("confirmText").textContent = "这条留言删除后不可恢复（# " + pendingDeleteId + "）";
+        document.getElementById("confirmModal").classList.add("show");
+      });
+    });
+  }
+
+  window.gopage = function (d) {
+    page += d;
+    applyFilter();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  window.closeConfirm = function () {
+    pendingDeleteId = null;
+    document.getElementById("confirmModal").classList.remove("show");
+  };
+  window.applyFilter = applyFilter;
+  window.load = load;
+
+  document.getElementById("confirmDeleteBtn").addEventListener("click", function () {
+    if (!pendingDeleteId) return;
+    var id = pendingDeleteId;
+    closeConfirm();
+    fetch("/admin/messages/" + id, {
+      method: "DELETE",
+      headers: { "Authorization": "Bearer " + token },
+    }).then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.ok) { load(); }
+        else { alert(j.error || "删除失败"); }
+      })
+      .catch(function () { alert("网络错误"); });
+  });
 
   if (token) showPanel();
 })();

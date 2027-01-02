@@ -88,7 +88,8 @@ export default {
       const indexReq = new Request(new URL("index.html", url).href);
       return fetch(indexReq);
     }
-    if (url.pathname === "/app.js" || url.pathname === "/style.css" || url.pathname === "/admin.html") {
+    if (url.pathname === "/app.js" || url.pathname === "/style.css" || url.pathname === "/admin.html"
+        || url.pathname.startsWith("/vendor/")) {
       const fileReq = new Request(new URL(url.pathname.slice(1), url).href);
       return fetch(fileReq);
     }
